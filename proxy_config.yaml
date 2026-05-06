@@ -1,0 +1,73 @@
+model_list:
+  # Primary: Gemini Flash — fast, generous free quota, reliable JSON.
+  - model_name: gemini
+    litellm_params:
+      model: gemini/gemini-2.5-flash
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: lite
+    litellm_params:
+      model: gemini/gemini-2.5-flash-lite
+      api_key: os.environ/GEMINI_API_KEY
+
+  # OpenRouter free tier — used as fallback chain when Gemini is rate-limited.
+  - model_name: llama
+    litellm_params:
+      model: openrouter/meta-llama/llama-3.3-70b-instruct:free
+      api_key: os.environ/OPENROUTER_API_KEY
+
+  - model_name: gpt-oss
+    litellm_params:
+      model: openrouter/openai/gpt-oss-120b:free
+      api_key: os.environ/OPENROUTER_API_KEY
+
+  - model_name: hy3
+    litellm_params:
+      model: openrouter/tencent/hy3-preview:free
+      api_key: os.environ/OPENROUTER_API_KEY
+
+  - model_name: minimax
+    litellm_params:
+      model: openrouter/minimax/minimax-m2.5:free
+      api_key: os.environ/OPENROUTER_API_KEY
+
+  - model_name: glm
+    litellm_params:
+      model: openrouter/z-ai/glm-4.7
+      api_key: os.environ/OPENROUTER_API_KEY
+
+  # Groq — cheap and very fast, useful for short prompts.
+  - model_name: groq
+    litellm_params:
+      model: groq/llama-3.3-70b-versatile
+      api_key: os.environ/GROQ_API_KEY
+
+  - model_name: groq-fast
+    litellm_params:
+      model: groq/llama-3.1-8b-instant
+      api_key: os.environ/GROQ_API_KEY
+
+router_settings:
+  # If the requested model rate-limits or errors, the router transparently
+  # falls back to the next entry. Keeps the win-probability flow alive even
+  # when free-tier quotas reset awkwardly.
+  fallbacks:
+    - gemini: ["llama", "gpt-oss", "groq"]
+    - lite: ["gemini", "groq-fast"]
+    - llama: ["gpt-oss", "hy3", "minimax"]
+    - gpt-oss: ["llama", "hy3"]
+    - hy3: ["minimax", "llama"]
+    - minimax: ["hy3", "llama"]
+    - glm: ["llama", "gpt-oss"]
+    - groq: ["groq-fast", "gemini"]
+    - groq-fast: ["groq", "lite"]
+
+litellm_settings:
+  drop_params: true
+  num_retries: 2
+  request_timeout: 30
+
+general_settings:
+  # All non-/health calls require Authorization: Bearer <LITELLM_MASTER_KEY>.
+  # Without this anyone hitting the public Render URL can spend your quota.
+  master_key: os.environ/LITELLM_MASTER_KEY
